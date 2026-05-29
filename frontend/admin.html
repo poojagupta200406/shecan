@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Panel — She Can Foundation</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --rose: #993556;
+      --rose-light: #FBEAF0;
+      --slate: #5F5E5A;
+      --text: #2C2C2A;
+      --white: #ffffff;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'DM Sans',sans-serif; background:#f7f2f4; color:var(--text); }
+
+    header {
+      background:var(--rose); color:#fff;
+      padding:1.2rem 6%;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    header h1 { font-size:1.2rem; font-weight:700; }
+    header span { font-size:.82rem; opacity:.75; }
+
+    .container { max-width:960px; margin:2.5rem auto; padding:0 2rem; }
+
+    .summary {
+      display:flex; gap:1rem; margin-bottom:2rem;
+    }
+    .summary-card {
+      background:var(--white); border-radius:6px;
+      padding:1.2rem 1.5rem; flex:1;
+      border-top:4px solid var(--rose);
+      box-shadow:0 2px 8px rgba(0,0,0,.06);
+    }
+    .summary-card .num {
+      font-size:2rem; font-weight:700; color:var(--rose); display:block;
+    }
+    .summary-card .lbl { font-size:.8rem; color:var(--slate); }
+
+    .panel {
+      background:var(--white); border-radius:6px;
+      box-shadow:0 2px 12px rgba(0,0,0,.07);
+      overflow:hidden;
+    }
+    .panel-header {
+      padding:1.2rem 1.5rem;
+      border-bottom:1px solid #f0e6eb;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .panel-header h2 { font-size:1rem; font-weight:600; }
+    .refresh-btn {
+      background:var(--rose-light); color:var(--rose);
+      border:none; padding:7px 16px; border-radius:4px;
+      font-family:'DM Sans',sans-serif; font-size:.83rem;
+      font-weight:600; cursor:pointer; transition:background .2s;
+    }
+    .refresh-btn:hover { background:#f5d5e0; }
+
+    table { width:100%; border-collapse:collapse; }
+    thead tr { background:#fdf5f7; }
+    th {
+      padding:11px 16px; text-align:left;
+      font-size:.75rem; font-weight:700;
+      letter-spacing:1px; text-transform:uppercase;
+      color:var(--slate); border-bottom:1px solid #f0e6eb;
+    }
+    td {
+      padding:13px 16px; font-size:.88rem;
+      color:var(--text); border-bottom:1px solid #faf0f3;
+      vertical-align:top;
+    }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:#fdf8fa; }
+    .msg-cell { max-width:300px; color:var(--slate); }
+    .date-cell { font-size:.78rem; color:var(--slate); white-space:nowrap; }
+    .delete-btn {
+      background:none; border:1px solid #e0b0be; color:#993556;
+      padding:5px 12px; border-radius:4px; font-size:.78rem;
+      font-family:'DM Sans',sans-serif; cursor:pointer; transition:all .2s;
+    }
+    .delete-btn:hover { background:var(--rose); color:#fff; border-color:var(--rose); }
+
+    .empty-state {
+      text-align:center; padding:3.5rem 2rem;
+      color:var(--slate); font-size:.92rem;
+    }
+    .empty-state .icon { font-size:2.5rem; margin-bottom:.8rem; display:block; }
+
+    .loading {
+      text-align:center; padding:2.5rem;
+      color:var(--slate); font-size:.9rem;
+    }
+
+    .error-state {
+      text-align:center; padding:2.5rem;
+      color:#c0392b; font-size:.88rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>She Can Foundation — Admin Panel</h1>
+  <span>Form Submissions</span>
+</header>
+
+<div class="container">
+
+  <div class="summary">
+    <div class="summary-card">
+      <span class="num" id="totalCount">—</span>
+      <span class="lbl">Total Submissions</span>
+    </div>
+    <div class="summary-card">
+      <span class="num" id="todayCount">—</span>
+      <span class="lbl">Received Today</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>All Messages</h2>
+      <button class="refresh-btn" onclick="loadSubmissions()">↻ Refresh</button>
+    </div>
+    <div id="tableWrap">
+      <div class="loading">Loading submissions...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const API = 'http://localhost:3000/api/submissions';
+
+  async function loadSubmissions() {
+    document.getElementById('tableWrap').innerHTML = '<div class="loading">Loading...</div>';
+    try {
+      const res  = await fetch(API);
+      const data = await res.json();
+
+      document.getElementById('totalCount').textContent = data.count;
+
+      const today = new Date().toDateString();
+      const todayItems = data.data.filter(s => new Date(s.submittedAt).toDateString() === today);
+      document.getElementById('todayCount').textContent = todayItems.length;
+
+      if (data.count === 0) {
+        document.getElementById('tableWrap').innerHTML =
+          '<div class="empty-state"><span class="icon">📭</span>No submissions yet. Share the website!</div>';
+        return;
+      }
+
+      let rows = data.data.map(s => `
+        <tr>
+          <td><strong>${esc(s.name)}</strong></td>
+          <td>${esc(s.email)}</td>
+          <td class="msg-cell">${esc(s.message)}</td>
+          <td class="date-cell">${formatDate(s.submittedAt)}</td>
+          <td><button class="delete-btn" onclick="deleteEntry('${s._id}')">Delete</button></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tableWrap').innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th><th>Email</th><th>Message</th><th>Date</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    } catch (err) {
+      document.getElementById('tableWrap').innerHTML =
+        '<div class="error-state">❌ Could not connect to server. Make sure the backend is running on port 3000.</div>';
+      document.getElementById('totalCount').textContent = '—';
+      document.getElementById('todayCount').textContent = '—';
+    }
+  }
+
+  async function deleteEntry(id) {
+    if (!confirm('Delete this submission?')) return;
+    await fetch(`http://localhost:3000/api/submissions/${id}`, { method: 'DELETE' });
+    loadSubmissions();
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function formatDate(dateStr) {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })
+      + ' ' + d.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+  }
+
+  loadSubmissions();
+</script>
+
+</body>
+</html>
