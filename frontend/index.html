@@ -695,39 +695,23 @@
   <h4>Follow Us</h4>
 
   <ul>
-
     <li>
-
       <a href="https://www.instagram.com/shecanfoundation.ngo" target="_blank">
-
         Instagram
-
       </a>
-
     </li>
-
     <li>
-
-      <a href="https://www.facebook.com/TheSheCanFoundation" target="_blank">
+      <a href="https://www.facebook.com/share/1D5tU7JaDQ/" target="_blank">
 
         Facebook
-
       </a>
-
     </li>
-
     <li>
-
-      
-
       <a href="https://www.linkedin.com/company/shecanfoundation" target="_blank">
 
         LinkedIn
-
       </a>
-
     </li>
-
   </ul>
 
 </div>
@@ -780,15 +764,15 @@
     btn.disabled = true;
 
     try {
-      const res = await fetch('http://localhost:3000/api/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.value.trim(),
-          email: email.value.trim(),
-          message: message.value.trim()
-        })
-      });
+     const res = await fetch('https://shecan-backend-c56w.onrender.com/api/submit', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    name: name.value.trim(),
+    email: email.value.trim(),
+    message: message.value.trim()
+  })
+});
       const data = await res.json();
       if (data.success) {
         document.getElementById('contactForm').style.display = 'none';

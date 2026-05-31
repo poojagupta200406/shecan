@@ -8,9 +8,10 @@ const app  = express();
 const PORT = process.env.PORT || 3000;
 
 // ─── MIDDLEWARE ───────────────────────────────────────────
-app.use(cors());                        // allow frontend to call this server
-app.use(express.json());                // parse incoming JSON
-app.use(express.static('../frontend')); // serve the HTML file directly
+app.use(cors({
+  origin: 'https://jovial-eclair-5707d4.netlify.app'  // only allow your Netlify frontend
+}));
+app.use(express.json());
 
 // ─── CONNECT TO MONGODB ───────────────────────────────────
 mongoose
@@ -24,7 +25,6 @@ mongoose
 app.post('/api/submit', async (req, res) => {
   const { name, email, message } = req.body;
 
-  // --- server-side validation ---
   if (!name || name.trim() === '') {
     return res.status(400).json({ success: false, error: 'Name is required.' });
   }
@@ -39,18 +39,14 @@ app.post('/api/submit', async (req, res) => {
   try {
     const submission = new Submission({ name, email, message });
     await submission.save();
-
-    res.status(201).json({
-      success: true,
-      message: 'Form Submitted Successfully'
-    });
+    res.status(201).json({ success: true, message: 'Form Submitted Successfully' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, error: 'Server error. Please try again.' });
   }
 });
 
-// GET /api/submissions  →  simple admin view — list all submissions
+// GET /api/submissions  →  list all submissions
 app.get('/api/submissions', async (req, res) => {
   try {
     const submissions = await Submission.find().sort({ submittedAt: -1 });
